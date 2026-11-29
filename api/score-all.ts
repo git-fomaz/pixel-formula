@@ -35,6 +35,37 @@ const QATAR_QUALIFYING = {
   ]
 };
 
+const QATAR_RACE = {
+  "season": "2026",
+  "round": "22",
+  "raceId": "qatar-2026",
+  "session": "race",
+  "raceName": "Qatar Grand Prix",
+  "date": "2026-11-29",
+  "results": [
+    {
+      "position": 1,
+      "name": "Kimi Antonelli"
+    },
+    {
+      "position": 2,
+      "name": "George Russell"
+    },
+    {
+      "position": 3,
+      "name": "Oscar Piastri"
+    },
+    {
+      "position": 4,
+      "name": "Max Verstappen"
+    },
+    {
+      "position": 5,
+      "name": "Lando Norris"
+    }
+  ]
+};
+
 const RECORD_SCORE = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 redis.call('INCRBYFLOAT', KEYS[2], ARGV[1])
@@ -73,7 +104,11 @@ export default async function handler(req: any, res: any) {
   const publishQatar = raceId === QATAR_QUALIFYING.raceId &&
     typeof key === 'string' && /^[a-f0-9]{64}$/.test(key) &&
     timingSafeEqual(createHash('sha256').update(key).digest(), Buffer.from('430e6f34da0e2451f95ca09c17a123b2d742eb6156ae83229ab8630914d8836e', 'hex'));
-  if (!publishQatar && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
+  const raceKey = req.headers['x-qatar-race-key'];
+  const publishRace = raceId === QATAR_RACE.raceId && typeof raceKey === 'string' &&
+    /^[a-f0-9]{64}$/.test(raceKey) &&
+    timingSafeEqual(createHash('sha256').update(raceKey).digest(), Buffer.from('bba4bc78593400828879ccf870c924d2b84cc56cfb2a50b46b1ad9e258a4e262', 'hex'));
+  if (!publishQatar && !publishRace && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
     return res.status(401).json({ error: 'unauthorized or missing raceId' });
   }
 
@@ -85,16 +120,17 @@ export default async function handler(req: any, res: any) {
     const isQual = raceId.endsWith('-q');
     const round = UPCOMING_ROUNDS[isQual ? raceId.slice(0, -2) : raceId];
     let rawResults = await redis.get(`pf:${SEASON}:results:${raceId}`);
-    if (publishQatar) {
-      const classification = JSON.stringify(QATAR_QUALIFYING);
+    if (publishQatar || publishRace) {
+      const session = publishRace ? QATAR_RACE : QATAR_QUALIFYING;
+      const classification = JSON.stringify(session);
       if (rawResults && JSON.stringify(JSON.parse(rawResults).results.slice(0, 5).map((row: any) => row.name)) !==
-          JSON.stringify(QATAR_QUALIFYING.results.map(row => row.name))) {
-        return res.status(409).json({ error: 'Existing qualifying classification differs' });
+          JSON.stringify(session.results.map(row => row.name))) {
+        return res.status(409).json({ error: 'Existing classification differs' });
       }
       if (!rawResults) {
         await redis.set(`pf:${SEASON}:results:${raceId}`, classification, { NX: true });
         rawResults = await redis.get(`pf:${SEASON}:results:${raceId}`);
-        if (rawResults !== classification) return res.status(409).json({ error: 'Qualifying classification changed' });
+        if (rawResults !== classification) return res.status(409).json({ error: 'Classification changed' });
       }
     }
     if (!rawResults && round && !isQual) {
