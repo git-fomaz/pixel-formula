@@ -1,5 +1,11 @@
 import { createClient } from 'redis';
 
+import { PREDICTION_RACES } from '../server/prediction-calendar.mjs';
+
+const STAGES = [...PREDICTION_RACES].reverse().concat({
+  id: 'las-vegas-2026', name: 'Гран-при Лас-Вегаса', round: 21,
+});
+
 const SEASON = '2026';
 
 function getRedis() {
@@ -17,6 +23,43 @@ export default async function handler(req: any, res: any) {
 
     const userIds = await redis.sMembers(`pf:${SEASON}:users`);
     const names = await redis.hGetAll(`pf:${SEASON}:names`);
+
+    if (req.query?.scope === 'stage') {
+      res.setHeader('Cache-Control', 'no-store');
+      const keys = STAGES.flatMap(stage => [
+        `pf:${SEASON}:results:${stage.id}`, `f1:${SEASON}:round:${stage.round}`,
+      ]);
+      const classifications = await redis.mGet(keys);
+      const stage = STAGES.find((_, i) => {
+        const raw = classifications[i * 2] || classifications[i * 2 + 1];
+        return raw && JSON.parse(raw).results?.length >= 5;
+      });
+      if (!stage || !userIds.length) {
+        return res.status(200).json({ stage: stage ?? null, players: [] });
+      }
+
+      const scores = await redis.mGet(userIds.flatMap(uid => [
+        `pf:${SEASON}:result:${uid}:${stage.id}-q`, `pf:${SEASON}:result:${uid}:${stage.id}`,
+      ]));
+      const players = userIds.flatMap((uid, i) => {
+        const qualifying = scores[i * 2] ? JSON.parse(scores[i * 2]!) : null;
+        const race = scores[i * 2 + 1] ? JSON.parse(scores[i * 2 + 1]!) : null;
+        if (!qualifying && !race) return [];
+        return [{
+          userId: uid,
+          name: names[uid] || `User ${uid}`,
+          points: (qualifying?.points ?? 0) + (race?.points ?? 0),
+          exact: (qualifying?.exact ?? 0) + (race?.exact ?? 0),
+          qualifying: qualifying?.points ?? null,
+          race: race?.points ?? null,
+        }];
+      });
+      players.sort((a, b) => b.points - a.points || b.exact - a.exact || a.name.localeCompare(b.name));
+      return res.status(200).json({
+        stage: { id: stage.id, name: stage.name, round: stage.round },
+        players: players.map((player, i) => ({ ...player, pos: i + 1 })),
+      });
+    }
 
     const rows = await Promise.all(
       userIds.map(async (uid) => {
