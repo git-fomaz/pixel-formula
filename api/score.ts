@@ -107,7 +107,9 @@ const POOLS = {
   ],
   "Unique": [
     "08_Max_Verstappen_Unique_GT3_Nurburgring",
-    "26_Max_Verstappen_Unique_Las_Vegas_Winner"
+    "26_Max_Verstappen_Unique_Las_Vegas_Winner",
+    "31_Max_Verstappen_Unique_Qatar",
+    "32_Charles_Leclerc_Unique"
   ]
 };
 
