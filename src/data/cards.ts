@@ -37,6 +37,8 @@ export const PF_CARDS: Card[] = [
   { id: '28_Oscar_Piastri_Rare_USA', name: 'Oscar Piastri', rarity: 'Rare', image: '/cards/28_Oscar_Piastri_Rare_USA.webp', edition: 'Las Vegas 2026' },
   { id: '29_Kimi_Antonelli_Rare_USA', name: 'Kimi Antonelli', rarity: 'Rare', image: '/cards/29_Kimi_Antonelli_Rare_USA.webp', edition: 'Las Vegas 2026' },
   { id: '30_Pierre_Gasly_Rare_USA', name: 'Pierre Gasly', rarity: 'Rare', image: '/cards/30_Pierre_Gasly_Rare_USA.webp', edition: 'Las Vegas 2026' },
+  { id: '31_Max_Verstappen_Unique_Qatar', name: 'Max Verstappen — Qatar', rarity: 'Unique', image: '/cards/31_Max_Verstappen_Unique_Qatar.png', edition: 'Qatar 2026' },
+  { id: '32_Charles_Leclerc_Unique', name: 'Charles Leclerc', rarity: 'Unique', image: '/cards/32_Charles_Leclerc_Unique.png' },
 ];
 
 export const LAS_VEGAS_2026_CARDS = PF_CARDS.filter((card) => card.edition === 'Las Vegas 2026');
