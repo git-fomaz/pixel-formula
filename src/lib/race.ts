@@ -39,16 +39,17 @@ export interface LastRacePayload {
   results: RaceResult[];
 }
 
-const MOCK_LAST_RACE: LastRacePayload = {
-  round: '20',
-  raceName: 'Brazilian Grand Prix',
-  date: '2026-11-08',
+// Official race classification: https://www.formula1.com/en/results/2026/races/1301/qatar/race-result
+const LAST_CONFIRMED_RACE: LastRacePayload = {
+  round: '22',
+  raceName: 'Гран-при Катара',
+  date: '2026-11-29',
   results: [
-    { position: 1, name: 'Lando Norris', code: 'NOR', points: 25, constructor: 'McLaren' },
-    { position: 2, name: 'Max Verstappen', code: 'VER', points: 18, constructor: 'Red Bull' },
-    { position: 3, name: 'Isack Hadjar', code: 'HAD', points: 15, constructor: 'Racing Bulls' },
-    { position: 4, name: 'Charles Leclerc', code: 'LEC', points: 12, constructor: 'Ferrari' },
-    { position: 5, name: 'George Russell', code: 'RUS', points: 10, constructor: 'Mercedes' },
+    { position: 1, name: 'Kimi Antonelli', code: 'ANT', points: 25, constructor: 'Mercedes' },
+    { position: 2, name: 'George Russell', code: 'RUS', points: 18, constructor: 'Mercedes' },
+    { position: 3, name: 'Oscar Piastri', code: 'PIA', points: 15, constructor: 'McLaren' },
+    { position: 4, name: 'Max Verstappen', code: 'VER', points: 12, constructor: 'Red Bull Racing' },
+    { position: 5, name: 'Lando Norris', code: 'NOR', points: 10, constructor: 'McLaren' },
   ],
 };
 
@@ -82,7 +83,8 @@ export async function fetchLastResults(): Promise<LastRacePayload | null> {
     const res = await fetch('/api/results');
     if (res.ok) {
       const data = await res.json();
-      if (data?.results?.length) {
+      if (data?.results?.length >= 5 && Number(data.round) >= Number(LAST_CONFIRMED_RACE.round) &&
+          data.results.slice(0, 5).every((row: RaceResult) => Number.isFinite(row.points))) {
         return {
           round: data.round,
           raceName: data.raceName,
@@ -107,7 +109,7 @@ export async function fetchLastResults(): Promise<LastRacePayload | null> {
     if (res.ok) {
       const data = await res.json();
       const race = data?.MRData?.RaceTable?.Races?.[0];
-      if (race?.Results?.length) {
+      if (race?.Results?.length >= 5 && Number(race.round) >= Number(LAST_CONFIRMED_RACE.round)) {
         return {
           round: race.round,
           raceName: race.raceName,
@@ -124,8 +126,8 @@ export async function fetchLastResults(): Promise<LastRacePayload | null> {
     }
   } catch {}
 
-  // 3. Fallback mock so the feature is visible on Home
-  return MOCK_LAST_RACE;
+  // Use the latest confirmed classification if the feeds lag.
+  return LAST_CONFIRMED_RACE;
 }
 
 export const DRIVER_AVATAR: Record<string, string> = {
