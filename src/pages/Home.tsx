@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { getNextRace, RACES } from '../data/f1Data';
 import { fetchLastResults, DRIVER_AVATAR, driverInitials, type LastRacePayload } from '../lib/race';
 
-// Official drivers' championship standings after the 2026 Las Vegas GP (round 21).
+// Official drivers' championship standings after the 2026 Qatar GP (round 22).
 // Keep this as text instead of baking the numbers into the header artwork.
 const CHAMPIONSHIP_TOP_FIVE = [
-  { name: 'ANTONELLI', team: 'MERCEDES', teamClass: 'mercedes', points: 402 },
-  { name: 'VERSTAPPEN', team: 'RED BULL', teamClass: 'red-bull', points: 304 },
-  { name: 'HAMILTON', team: 'FERRARI', teamClass: 'ferrari', points: 267 },
-  { name: 'RUSSELL', team: 'MERCEDES', teamClass: 'mercedes', points: 264 },
-  { name: 'NORRIS', team: 'MCLAREN', teamClass: 'mclaren', points: 264 },
+  { name: 'ANTONELLI', team: 'MERCEDES', teamClass: 'mercedes', points: 427 },
+  { name: 'VERSTAPPEN', team: 'RED BULL', teamClass: 'red-bull', points: 316 },
+  { name: 'RUSSELL', team: 'MERCEDES', teamClass: 'mercedes', points: 282 },
+  { name: 'HAMILTON', team: 'FERRARI', teamClass: 'ferrari', points: 275 },
+  { name: 'NORRIS', team: 'MCLAREN', teamClass: 'mclaren', points: 274 },
 ] as const;
 
 export default function Home() {
@@ -48,7 +48,7 @@ export default function Home() {
 
   return (
     <div className="pixel-page">
-      <section className="championship-banner" aria-label="Топ-5 чемпионата Формулы-1 2026 после Гран-при Лас-Вегаса">
+      <section className="championship-banner" aria-label="Топ-5 чемпионата Формулы-1 2026 после Гран-при Катара">
         <div className="championship-banner__art">
           <img src="/header-verstappen-vegas.webp" alt="Пиксель-арт Red Bull Макса Ферстаппена с флагом США" />
         </div>
@@ -69,7 +69,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
-        <div className="championship-banner__updated">ПОСЛЕ ГП ЛАС-ВЕГАСА · 22.11.2026</div>
+        <div className="championship-banner__updated">ПОСЛЕ ГП КАТАРА · 29.11.2026</div>
       </section>
 
       <h2>Привет{user ? `, ${user.first_name}` : ''}!</h2>
