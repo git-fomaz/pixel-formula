@@ -33,13 +33,21 @@ function getRedis() {
 }
 
 async function getCurrentRace(redis: ReturnType<typeof getRedis>) {
-  const raw = await redis.get(`f1:${SEASON}:last`);
-  if (!raw) return null;
+  const records = await redis.mGet([
+    `f1:${SEASON}:last`,
+    ...PREDICTION_RACES.map(race => `pf:${SEASON}:results:${race.id}`),
+  ]);
 
-  const latest = JSON.parse(raw);
-  // A race unlocks only after its predecessor's classified results exist.
-  if (!Array.isArray(latest.results) || latest.results.length < 5) return null;
-  return getAvailablePredictionRace(Number(latest.round));
+  let latestRound = 0;
+  for (const raw of records) {
+    if (!raw) continue;
+    const result = JSON.parse(raw);
+    const round = Number(result.round);
+    if (Number.isInteger(round) && Array.isArray(result.results) && result.results.length >= 5) {
+      latestRound = Math.max(latestRound, round);
+    }
+  }
+  return getAvailablePredictionRace(latestRound);
 }
 
 export default async function handler(req: any, res: any) {
