@@ -100,9 +100,9 @@ export default function Home() {
             Всего этапов: {RACES.length}
           </div>
         </div>
-        {nextRace.id === 23 ? <img
-          src="/qatar-banner.webp"
-          alt="Гран-при Катара: флаг Катара, трасса Лусаил и ночной город"
+        <img
+          src={nextRace.id === 23 ? '/qatar-banner.webp' : '/yas-marina-banner.jpg'}
+          alt={nextRace.id === 23 ? 'Трасса Лусаил в пиксельном стиле' : 'Трасса Яс-Марина в пиксельном стиле'}
           style={{
             width: 160,
             height: 160,
@@ -111,12 +111,7 @@ export default function Home() {
             imageRendering: 'pixelated',
             border: '1px solid var(--separator)',
           }}
-        /> : <div aria-label="Гран-при Абу-Даби, трасса Яс-Марина" role="img" style={{
-          width: 160, height: 160, borderRadius: 16, border: '1px solid var(--separator)',
-          background: 'linear-gradient(150deg, #07254a, #3f3573 68%, #a05a87)',
-          color: 'white', display: 'flex', flexDirection: 'column', justifyContent: 'center',
-          alignItems: 'center', gap: 12, textAlign: 'center', fontWeight: 800, fontSize: 16,
-        }}><span style={{ fontSize: 40 }}>🇦🇪</span><span>YAS MARINA</span></div>}
+        />
       </div>
       ) : <div className="ios-card">Сезон 2026 завершён. До встречи в следующем сезоне!</div>}
 

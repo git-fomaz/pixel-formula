@@ -195,7 +195,7 @@ export default function Predict() {
 
       <div className="ios-card" style={{ overflow: 'hidden', padding: 0, border: '2px solid transparent', backgroundImage: 'linear-gradient(white, white), linear-gradient(135deg, var(--ferrari), var(--mercedes))', backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' }}>
         {race.banner ? (
-          <img src={race.banner} alt="Ночная трасса Лусаил, город и флаг Катара в пиксельном стиле"
+          <img src={race.banner} alt={`Трасса ${race.circuit} в пиксельном стиле`}
             style={{ width: '100%', height: 210, objectFit: 'cover', objectPosition: 'center 43%', display: 'block', imageRendering: 'pixelated' }} />
         ) : (
           <div role="img" aria-label="Гран-при Абу-Даби, трасса Яс-Марина" style={{ height: 180, background: 'linear-gradient(135deg, #0d2454, #44366d, #bc6798)', display: 'grid', placeItems: 'center', color: 'white', fontSize: 25, fontWeight: 800 }}>

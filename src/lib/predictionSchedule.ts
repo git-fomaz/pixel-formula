@@ -35,7 +35,7 @@ export const PREDICTION_RACES: PredictionRace[] = [
     unlockAfterRound: 22,
     qualifyingDeadline: '2026-12-05T14:00:00Z',
     raceDeadline: '2026-12-06T13:00:00Z',
-    banner: null,
+    banner: '/yas-marina-banner.jpg',
   },
 ];
 
