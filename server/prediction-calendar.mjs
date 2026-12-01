@@ -9,7 +9,7 @@ export const PREDICTION_RACES = [
     id: 'abu-dhabi-2026', name: 'Гран-при Абу-Даби', circuit: 'Yas Marina Circuit',
     weekend: '4–6 декабря 2026', round: 23, unlockAfterRound: 22,
     qualifyingDeadline: '2026-12-05T14:00:00Z', raceDeadline: '2026-12-06T13:00:00Z',
-    banner: null,
+    banner: '/yas-marina-banner.jpg',
   },
 ];
 
