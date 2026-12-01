@@ -39,6 +39,9 @@ export const PF_CARDS: Card[] = [
   { id: '30_Pierre_Gasly_Rare_USA', name: 'Pierre Gasly', rarity: 'Rare', image: '/cards/30_Pierre_Gasly_Rare_USA.webp', edition: 'Las Vegas 2026' },
   { id: '31_Max_Verstappen_Unique_Qatar', name: 'Max Verstappen — Qatar', rarity: 'Unique', image: '/cards/31_Max_Verstappen_Unique_Qatar.png', edition: 'Qatar 2026' },
   { id: '32_Charles_Leclerc_Unique', name: 'Charles Leclerc', rarity: 'Unique', image: '/cards/32_Charles_Leclerc_Unique.png' },
+  { id: '33_Kimi_Antonelli_Unique_Qatar', name: 'Kimi Antonelli — Qatar Winner', rarity: 'Unique', image: '/cards/33_Kimi_Antonelli_Unique_Qatar.png', edition: 'Qatar 2026' },
+  { id: '34_George_Russell_Rare_Qatar', name: 'George Russell — Qatar P2', rarity: 'Rare', image: '/cards/34_George_Russell_Rare_Qatar.png', edition: 'Qatar 2026' },
+  { id: '35_Oscar_Piastri_Rare_Qatar', name: 'Oscar Piastri — Qatar P3', rarity: 'Rare', image: '/cards/35_Oscar_Piastri_Rare_Qatar.png', edition: 'Qatar 2026' },
 ];
 
 export const LAS_VEGAS_2026_CARDS = PF_CARDS.filter((card) => card.edition === 'Las Vegas 2026');

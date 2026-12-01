@@ -78,7 +78,9 @@ const POOLS = {
     "27_Lando_Norris_Rare_USA",
     "28_Oscar_Piastri_Rare_USA",
     "29_Kimi_Antonelli_Rare_USA",
-    "30_Pierre_Gasly_Rare_USA"
+    "30_Pierre_Gasly_Rare_USA",
+    "34_George_Russell_Rare_Qatar",
+    "35_Oscar_Piastri_Rare_Qatar"
   ],
   "Basic": [
     "02_Charles_Leclerc_Basic",
@@ -109,7 +111,8 @@ const POOLS = {
     "08_Max_Verstappen_Unique_GT3_Nurburgring",
     "26_Max_Verstappen_Unique_Las_Vegas_Winner",
     "31_Max_Verstappen_Unique_Qatar",
-    "32_Charles_Leclerc_Unique"
+    "32_Charles_Leclerc_Unique",
+    "33_Kimi_Antonelli_Unique_Qatar"
   ]
 };
 
