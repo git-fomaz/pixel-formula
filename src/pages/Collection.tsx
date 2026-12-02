@@ -1,14 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
-import { PF_CARDS, LAS_VEGAS_2026_CARDS } from '../data/cards';
+import { PF_CARDS } from '../data/cards';
 
 import { fetchCardWallet } from '../lib/cardTokens';
 
-type Rarity = 'Basic' | 'Rare' | 'Unique' | 'Masterpiece' | 'all';
+type Rarity = (typeof PF_CARDS)[number]['rarity'] | 'all';
 
 function loadOwned(): Set<string> {
   const ids = new Set<string>();
-  // Limited beta card — always owned for anyone who opens the app
-  ids.add('25_YOU_Legendary_Beta');
   try {
     const raw = localStorage.getItem('pf:rewards:v1');
     if (!raw) return ids;
@@ -72,17 +70,7 @@ export default function Collection() {
     return true;
   });
 
-  const vegasSeries = LAS_VEGAS_2026_CARDS.filter(c => rarity === 'all' || c.rarity === rarity);
-
-  const stats = useMemo(() => {
-    const known = [...owned].filter(id => PF_CARDS.some(c => c.id === id));
-    const counts: Record<string, number> = { Basic: 0, Rare: 0, Unique: 0, Masterpiece: 0 };
-    for (const id of known) {
-      const c = PF_CARDS.find(x => x.id === id);
-      if (c) counts[c.rarity]++;
-    }
-    return { distinct: known.length, counts };
-  }, [owned]);
+  const ownedCount = PF_CARDS.filter(card => owned.has(card.id)).length;
 
   return (
     <div className="pixel-page">
@@ -99,11 +87,11 @@ export default function Collection() {
           <option>Legendary</option>
         </select>
         <p style={{ color: 'var(--ferrari)', marginTop: 12, marginBottom: 0, fontWeight: 600 }}>
-          Получено: {stats.distinct}
+          Получено: {ownedCount}
         </p>
       </div>
 
-      {filtered.length === 0 && <p className="muted">Пока нет полученных карточек.</p>}
+      {filtered.length === 0 && <p className="muted">{rarity === 'all' ? 'Пока нет полученных карточек.' : 'Нет полученных карточек этой редкости.'}</p>}
 
       <div className="card-grid">
         {filtered.map(card => (
@@ -116,29 +104,6 @@ export default function Collection() {
           </button>
         ))}
       </div>
-
-      {vegasSeries.length > 0 && (
-        <section aria-label="Новая серия карточек Лас-Вегас 2026">
-          <div className="section-title">Новая серия · Лас-Вегас 2026</div>
-          <p className="muted" style={{ marginTop: 0 }}>
-            Эти карточки могут выпасть в награде. Пока не полученные отмечены замком.
-          </p>
-          <div className="card-grid">
-            {vegasSeries.map(card => (
-              <button key={card.id} onClick={() => setDetail(card)} className="card-item" style={{ borderColor: rarityColor[card.rarity], cursor: 'pointer', textAlign: 'left', color: 'inherit', padding: 0 }}>
-                <img src={card.image} alt={card.name} loading="lazy" />
-                <div className="meta">
-                  <div style={{ fontWeight: 600 }}>{card.name}</div>
-                  <div style={{ color: rarityColor[card.rarity], fontSize: 12 }}>{card.rarity}</div>
-                  <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                    {owned.has(card.id) ? '✓ Получено' : '🔒 Не получено'}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       {detail && (
         <div style={{
