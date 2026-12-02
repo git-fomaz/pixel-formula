@@ -11,9 +11,9 @@ function getTelegramUser() {
   try {
     const tg = (window as any).Telegram?.WebApp;
     const u = tg?.initDataUnsafe?.user;
-    if (u?.id) return { id: String(u.id), name: u.first_name || u.username || `User ${u.id}` };
+    if (u?.id) return { id: String(u.id) };
   } catch {}
-  return { id: 'guest', name: 'Guest' };
+  return { id: 'guest' };
 }
 
 function storageKey(race: PredictionRace, mode: PredictionMode) {
@@ -147,7 +147,6 @@ export default function Predict() {
             userId: user.id,
             raceId: predictionRaceId(race, mode),
             picks,
-            name: user.name,
           }),
         });
         const data = await response.json();

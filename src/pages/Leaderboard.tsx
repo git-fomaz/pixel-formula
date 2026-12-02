@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { syncTelegramProfile } from '../lib/telegramProfile';
 
 type Player = {
   userId: string;
@@ -35,7 +36,8 @@ export default function Leaderboard() {
     const controller = new AbortController();
     const url = tab === 'race' ? '/api/leaderboard?scope=stage' : '/api/leaderboard';
     setFailedTab(null);
-    fetch(url, { signal: controller.signal, cache: 'no-store' })
+    syncTelegramProfile()
+      .then(() => fetch(url, { signal: controller.signal, cache: 'no-store' }))
       .then(response => {
         if (!response.ok) throw new Error('Leaderboard unavailable');
         return response.json() as Promise<Board>;

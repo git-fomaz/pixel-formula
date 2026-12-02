@@ -1,5 +1,6 @@
-import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { createClient } from 'redis';
+import { getTelegramUser } from '../server/telegram-user.mjs';
 
 const SEASON = '2026';
 
@@ -19,7 +20,7 @@ export default async function handler(req: any, res: any) {
     await redis.connect();
 
     if (req.method === 'POST') {
-      const { userId, raceId, points, exact, name } = req.body || {};
+      const { userId, raceId, points, exact } = req.body || {};
       if (!userId || !raceId || typeof points !== 'number') {
         return res.status(400).json({ error: 'userId, raceId and points required' });
       }
@@ -40,7 +41,6 @@ export default async function handler(req: any, res: any) {
       await redis.set(totalKey, String(prev + points));
 
       await redis.sAdd(`pf:${SEASON}:users`, String(userId));
-      if (name) await redis.hSet(`pf:${SEASON}:names`, String(userId), name);
 
       return res.status(200).json({ ok: true, result: payload });
     }
@@ -116,28 +116,6 @@ const POOLS = {
   ]
 };
 
-function getUserId(initData: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) return null;
-  const params = new URLSearchParams(initData);
-  const hash = params.get('hash');
-  if (!hash || !/^[0-9a-f]{64}$/i.test(hash)) return null;
-  params.delete('hash');
-  params.sort();
-  const data = Array.from(params, ([key, value]) => key + '=' + value).join('\n');
-  const secret = createHmac('sha256', 'WebAppData').update(token).digest();
-  const expected = createHmac('sha256', secret).update(data).digest();
-  if (!timingSafeEqual(expected, Buffer.from(hash, 'hex'))) return null;
-  const age = Date.now() / 1000 - Number(params.get('auth_date'));
-  if (!Number.isFinite(age) || age < -60 || age > 86400) return null;
-  try {
-    const { id } = JSON.parse(params.get('user') || '{}');
-    return Number.isSafeInteger(id) && id > 0 ? String(id) : null;
-  } catch {
-    return null;
-  }
-}
-
 function drawCard() {
   const roll = randomInt(1000);
   const pool = roll < 869 ? POOLS.Basic : roll < 969 ? POOLS.Rare : roll < 999 ? POOLS.Unique : POOLS.Masterpiece;
@@ -165,7 +143,7 @@ async function handleCardTokens(req: any, res: any) {
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).end();
 
   const initData = req.headers['x-telegram-init-data'];
-  const userId = typeof initData === 'string' ? getUserId(initData) : null;
+  const userId = typeof initData === 'string' ? getTelegramUser(initData)?.id : null;
   if (!userId) return res.status(401).json({ error: 'Открой игру заново в Telegram.' });
 
   const requestId = req.body?.requestId;

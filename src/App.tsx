@@ -9,6 +9,7 @@ import Calendar from './pages/Calendar';
 import Profile from './pages/Profile';
 import Reward from './pages/Reward';
 import { applyTheme, loadTheme, saveTheme, type ThemeMode } from './lib/theme';
+import { syncTelegramProfile } from './lib/telegramProfile';
 import './App.css';
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
   useEffect(() => {
     const isTelegram = !!(window as any).Telegram?.WebApp;
     if (isTelegram) {
+      void syncTelegramProfile();
       try {
         import('@tma.js/sdk-react').then(({ init, miniApp, themeParams, viewport }) => {
           try {

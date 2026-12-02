@@ -22,7 +22,16 @@ export default async function handler(req: any, res: any) {
     await redis.connect();
 
     const userIds = await redis.sMembers(`pf:${SEASON}:users`);
-    const names = await redis.hGetAll(`pf:${SEASON}:names`);
+    const names = await redis.hGetAll(`pf:${SEASON}:telegram-usernames`);
+    const usernameCounts = new Map<string, number>();
+    for (const id of userIds) {
+      const username = names[id]?.toLowerCase();
+      if (username) usernameCounts.set(username, (usernameCounts.get(username) ?? 0) + 1);
+    }
+    const displayName = (id: string) => {
+      const username = names[id];
+      return username && usernameCounts.get(username.toLowerCase()) === 1 ? `@${username}` : `Игрок ${id}`;
+    };
 
     if (req.query?.scope === 'stage') {
       res.setHeader('Cache-Control', 'no-store');
@@ -47,7 +56,7 @@ export default async function handler(req: any, res: any) {
         if (!qualifying && !race) return [];
         return [{
           userId: uid,
-          name: names[uid] || `User ${uid}`,
+          name: displayName(uid),
           points: (qualifying?.points ?? 0) + (race?.points ?? 0),
           exact: (qualifying?.exact ?? 0) + (race?.exact ?? 0),
           qualifying: qualifying?.points ?? null,
@@ -66,7 +75,7 @@ export default async function handler(req: any, res: any) {
         const total = Number(await redis.get(`pf:${SEASON}:total:${uid}`) || 0);
         return {
           userId: uid,
-          name: names[uid] || `User ${uid}`,
+          name: displayName(uid),
           points: total,
           exact: 0,
         };

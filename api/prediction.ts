@@ -62,7 +62,7 @@ export default async function handler(req: any, res: any) {
     }
 
     if (req.method === 'POST') {
-      const { userId, raceId, picks, name } = req.body || {};
+      const { userId, raceId, picks } = req.body || {};
       if (!userId || !raceId || !Array.isArray(picks) || picks.length !== 5) {
         return res.status(400).json({ error: 'userId, raceId and picks[5] required' });
       }
@@ -87,7 +87,6 @@ export default async function handler(req: any, res: any) {
       const key = `pf:${SEASON}:pred:${userId}:${raceId}`;
       const payload = {
         userId: String(userId),
-        name: name || `User ${userId}`,
         raceId,
         picks,
         savedAt: new Date().toISOString(),
@@ -96,7 +95,6 @@ export default async function handler(req: any, res: any) {
       await redis.set(key, JSON.stringify(payload));
       // Index for leaderboard
       await redis.sAdd(`pf:${SEASON}:users`, String(userId));
-      if (name) await redis.hSet(`pf:${SEASON}:names`, String(userId), name);
 
       return res.status(200).json({ ok: true, prediction: payload });
     }
