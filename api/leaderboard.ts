@@ -37,11 +37,11 @@ export default async function handler(req: any, res: any) {
       res.setHeader('Cache-Control', 'no-store');
       const keys = STAGES.flatMap(stage => [
         `pf:${SEASON}:results:${stage.id}`, `f1:${SEASON}:round:${stage.round}`,
+        `pf:${SEASON}:results:${stage.id}-q`,
       ]);
       const classifications = await redis.mGet(keys);
       const stage = STAGES.find((_, i) => {
-        const raw = classifications[i * 2] || classifications[i * 2 + 1];
-        return raw && JSON.parse(raw).results?.length >= 5;
+        return classifications.slice(i * 3, i * 3 + 3).some(raw => raw && JSON.parse(raw).results?.length >= 5);
       });
       if (!stage || !userIds.length) {
         return res.status(200).json({ stage: stage ?? null, players: [] });
