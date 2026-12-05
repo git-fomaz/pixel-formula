@@ -80,7 +80,8 @@ const POOLS = {
     "29_Kimi_Antonelli_Rare_USA",
     "30_Pierre_Gasly_Rare_USA",
     "34_George_Russell_Rare_Qatar",
-    "35_Oscar_Piastri_Rare_Qatar"
+    "35_Oscar_Piastri_Rare_Qatar",
+    "36_Isack_Hadjar_Rare_Abu_Dhabi_Pole"
   ],
   "Basic": [
     "02_Charles_Leclerc_Basic",
