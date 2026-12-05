@@ -110,7 +110,11 @@ export default async function handler(req: any, res: any) {
   const publishRace = raceId === QATAR_RACE.raceId && typeof raceKey === 'string' &&
     /^[a-f0-9]{64}$/.test(raceKey) &&
     timingSafeEqual(createHash('sha256').update(raceKey).digest(), Buffer.from('bba4bc78593400828879ccf870c924d2b84cc56cfb2a50b46b1ad9e258a4e262', 'hex'));
-  if (!publishQatar && !publishRace && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
+  const abuDhabiKey = req.headers['x-abu-dhabi-settlement-key'];
+  const publishAbuDhabi = raceId === ABU_DHABI_QUALIFYING.raceId &&
+    typeof abuDhabiKey === 'string' && /^[a-f0-9]{64}$/.test(abuDhabiKey) &&
+    timingSafeEqual(createHash('sha256').update(abuDhabiKey).digest(), Buffer.from('ce705658e7b31099ff6c5531552307f83ac89f9715619b3d02156a50b139081d', 'hex'));
+  if (!publishQatar && !publishRace && !publishAbuDhabi && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
     return res.status(401).json({ error: 'unauthorized or missing raceId' });
   }
 
