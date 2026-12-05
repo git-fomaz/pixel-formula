@@ -66,6 +66,8 @@ const QATAR_RACE = {
   ]
 };
 
+const ABU_DHABI_QUALIFYING = { season: SEASON, round: '23', raceId: 'abu-dhabi-2026-q', session: 'qualifying', raceName: 'Abu Dhabi Grand Prix', date: '2026-12-05', results: ['Isack Hadjar','Kimi Antonelli','George Russell','Max Verstappen','Oscar Piastri'].map((name, i) => ({position:i+1,name})) };
+
 const RECORD_SCORE = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 redis.call('INCRBYFLOAT', KEYS[2], ARGV[1])
@@ -120,8 +122,8 @@ export default async function handler(req: any, res: any) {
     const isQual = raceId.endsWith('-q');
     const round = UPCOMING_ROUNDS[isQual ? raceId.slice(0, -2) : raceId];
     let rawResults = await redis.get(`pf:${SEASON}:results:${raceId}`);
-    if (publishQatar || publishRace) {
-      const session = publishRace ? QATAR_RACE : QATAR_QUALIFYING;
+    if (publishQatar || publishRace || raceId === ABU_DHABI_QUALIFYING.raceId) {
+      const session = raceId === ABU_DHABI_QUALIFYING.raceId ? ABU_DHABI_QUALIFYING : publishRace ? QATAR_RACE : QATAR_QUALIFYING;
       const classification = JSON.stringify(session);
       if (rawResults && JSON.stringify(JSON.parse(rawResults).results.slice(0, 5).map((row: any) => row.name)) !==
           JSON.stringify(session.results.map(row => row.name))) {
