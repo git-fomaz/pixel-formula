@@ -12,7 +12,10 @@ export default async function handler(req: any, res: any) {
     const key = round === '23-q' ? `pf:${SEASON}:results:abu-dhabi-2026-q` :
       round === '22-q' ? `pf:${SEASON}:results:qatar-2026-q` :
       round === 'last' ? `f1:${SEASON}:last` : `f1:${SEASON}:round:${round}`;
-    const raw = await redis.get(key);
+    let raw = await redis.get(key);
+    if ((round === 'last' && (!raw || Number(JSON.parse(raw).round) < 23)) || (round === '23' && !raw)) {
+      raw = await redis.get(`pf:${SEASON}:results:abu-dhabi-2026`) ?? raw;
+    }
     await redis.quit();
 
     if (!raw) {

@@ -68,6 +68,52 @@ const QATAR_RACE = {
 
 const ABU_DHABI_QUALIFYING = { season: SEASON, round: '23', raceId: 'abu-dhabi-2026-q', session: 'qualifying', raceName: 'Abu Dhabi Grand Prix', date: '2026-12-05', results: ['Isack Hadjar','Kimi Antonelli','George Russell','Max Verstappen','Oscar Piastri'].map((name, i) => ({position:i+1,name})) };
 
+const ABU_DHABI_RACE = {
+  "season": "2026",
+  "round": "23",
+  "raceId": "abu-dhabi-2026",
+  "session": "race",
+  "raceName": "Abu Dhabi Grand Prix",
+  "date": "2026-12-06",
+  "results": [
+    {
+      "position": 1,
+      "name": "Max Verstappen",
+      "code": "VER",
+      "constructor": "Red Bull Racing",
+      "points": 25
+    },
+    {
+      "position": 2,
+      "name": "Oscar Piastri",
+      "code": "PIA",
+      "constructor": "McLaren",
+      "points": 18
+    },
+    {
+      "position": 3,
+      "name": "Kimi Antonelli",
+      "code": "ANT",
+      "constructor": "Mercedes",
+      "points": 15
+    },
+    {
+      "position": 4,
+      "name": "Lando Norris",
+      "code": "NOR",
+      "constructor": "McLaren",
+      "points": 12
+    },
+    {
+      "position": 5,
+      "name": "George Russell",
+      "code": "RUS",
+      "constructor": "Mercedes",
+      "points": 10
+    }
+  ]
+};
+
 const RECORD_SCORE = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 redis.call('INCRBYFLOAT', KEYS[2], ARGV[1])
@@ -114,7 +160,11 @@ export default async function handler(req: any, res: any) {
   const publishAbuDhabi = raceId === ABU_DHABI_QUALIFYING.raceId &&
     typeof abuDhabiKey === 'string' && /^[a-f0-9]{64}$/.test(abuDhabiKey) &&
     timingSafeEqual(createHash('sha256').update(abuDhabiKey).digest(), Buffer.from('ce705658e7b31099ff6c5531552307f83ac89f9715619b3d02156a50b139081d', 'hex'));
-  if (!publishQatar && !publishRace && !publishAbuDhabi && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
+  const abuDhabiRaceKey = req.headers['x-abu-dhabi-race-key'];
+  const publishAbuDhabiRace = raceId === ABU_DHABI_RACE.raceId &&
+    typeof abuDhabiRaceKey === 'string' && /^[a-f0-9]{64}$/.test(abuDhabiRaceKey) &&
+    timingSafeEqual(createHash('sha256').update(abuDhabiRaceKey).digest(), Buffer.from('47cbdba5b2d841402c6b14ea577f503efb3eb77870511c0326e0ef4948224745', 'hex'));
+  if (!publishAbuDhabiRace && !publishQatar && !publishRace && !publishAbuDhabi && (typeof raceId !== 'string' || !raceId || !process.env.SCORE_SECRET || secret !== process.env.SCORE_SECRET)) {
     return res.status(401).json({ error: 'unauthorized or missing raceId' });
   }
 
@@ -126,8 +176,8 @@ export default async function handler(req: any, res: any) {
     const isQual = raceId.endsWith('-q');
     const round = UPCOMING_ROUNDS[isQual ? raceId.slice(0, -2) : raceId];
     let rawResults = await redis.get(`pf:${SEASON}:results:${raceId}`);
-    if (publishQatar || publishRace || raceId === ABU_DHABI_QUALIFYING.raceId) {
-      const session = raceId === ABU_DHABI_QUALIFYING.raceId ? ABU_DHABI_QUALIFYING : publishRace ? QATAR_RACE : QATAR_QUALIFYING;
+    if (publishAbuDhabiRace || publishQatar || publishRace || raceId === ABU_DHABI_QUALIFYING.raceId) {
+      const session = publishAbuDhabiRace ? ABU_DHABI_RACE : raceId === ABU_DHABI_QUALIFYING.raceId ? ABU_DHABI_QUALIFYING : publishRace ? QATAR_RACE : QATAR_QUALIFYING;
       const classification = JSON.stringify(session);
       if (rawResults && JSON.stringify(JSON.parse(rawResults).results.slice(0, 5).map((row: any) => row.name)) !==
           JSON.stringify(session.results.map(row => row.name))) {
