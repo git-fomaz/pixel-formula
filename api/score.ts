@@ -1,6 +1,7 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { createClient } from 'redis';
 import { getTelegramUser } from '../server/telegram-user.mjs';
+import { getBetaChampionCard } from '../server/beta-champion-cards.mjs';
 
 const SEASON = '2026';
 
@@ -163,7 +164,12 @@ async function handleCardTokens(req: any, res: any) {
       const points = Number(rawPoints) || 0;
       const cards = cardIds as unknown as string[];
       const balance = Math.max(0, Math.floor(points / POINTS_PER_TOKEN) + Number(bonus) - cards.length);
-      return res.status(200).json({ points, balance, cardIds: cards });
+      const championCard = getBetaChampionCard(userId);
+      return res.status(200).json({
+        points,
+        balance,
+        cardIds: championCard ? [...new Set([...cards, championCard])] : cards,
+      });
     }
 
     const [balance, cardId] = await redis.eval(OPEN_CARD, {
