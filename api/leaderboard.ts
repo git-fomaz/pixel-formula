@@ -23,6 +23,8 @@ export default async function handler(req: any, res: any) {
 
     const userIds = await redis.sMembers(`pf:${SEASON}:users`);
     const names = await redis.hGetAll(`pf:${SEASON}:telegram-usernames`);
+    // Admin-provided display name until this player signs in with Telegram.
+    if (!names['565701703']) names['565701703'] = 'kitsunnya';
     const usernameCounts = new Map<string, number>();
     for (const id of userIds) {
       const username = names[id]?.toLowerCase();
