@@ -7,18 +7,7 @@ import {
   type PredictionRace,
 } from '../lib/predictionSchedule';
 
-function getTelegramUser() {
-  try {
-    const tg = (window as any).Telegram?.WebApp;
-    const u = tg?.initDataUnsafe?.user;
-    if (u?.id) return { id: String(u.id) };
-  } catch {}
-  return { id: 'guest' };
-}
-
-function storageKey(race: PredictionRace, mode: PredictionMode) {
-  return `pf:prediction:${predictionRaceId(race, mode)}`;
-}
+import { telegramRewardHeaders } from '../lib/cardTokens';
 
 export default function Predict() {
   const [mode, setMode] = useState<PredictionMode>('race');
@@ -32,7 +21,7 @@ export default function Predict() {
   const [saveError, setSaveError] = useState('');
   const [showRules, setShowRules] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const user = useMemo(getTelegramUser, []);
+  const telegramHeaders = useMemo(telegramRewardHeaders, []);
 
   useEffect(() => {
     let active = true;
@@ -66,7 +55,6 @@ export default function Predict() {
   useEffect(() => {
     if (!race) return;
 
-    const key = storageKey(race, mode);
     const rid = predictionRaceId(race, mode);
     let active = true;
     const controller = new AbortController();
@@ -76,20 +64,13 @@ export default function Predict() {
     setEditing(false);
     setSaveError('');
 
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const v = JSON.parse(raw);
-        if (v.picks?.length === 5 && new Date(v.savedAt).getTime() < Date.parse(predictionDeadline(race, mode))) {
-          setSaved(v);
-          setPicks(v.picks);
-        }
-      }
-    } catch {}
-
-    if (user.id !== 'guest') {
-      fetch(`/api/prediction?userId=${encodeURIComponent(user.id)}&raceId=${rid}`, { signal: controller.signal })
-        .then(r => r.ok ? r.json() : null)
+    if (telegramHeaders) {
+      fetch(`/api/prediction?raceId=${encodeURIComponent(rid)}`, { signal: controller.signal, headers: telegramHeaders })
+        .then(r => {
+          if (r.status === 404) return null;
+          if (!r.ok) throw new Error(r.status === 401 ? 'Открой игру заново через Telegram.' : 'Не удалось загрузить прогноз.');
+          return r.json();
+        })
         .then(data => {
           if (active && data?.picks?.length === 5 && data.picks.every((p: string) =>
             PREDICTION_DRIVERS.includes(p as typeof PREDICTION_DRIVERS[number])
@@ -98,11 +79,13 @@ export default function Predict() {
             setPicks(data.picks);
           }
         })
-        .catch(() => {});
+        .catch(error => {
+          if (active) setSaveError(error.message);
+        });
     }
 
     return () => { active = false; controller.abort(); };
-  }, [race?.id, mode, user.id]);
+  }, [race?.id, mode, telegramHeaders]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -125,6 +108,10 @@ export default function Predict() {
 
   const save = async () => {
     if (!race || !deadline || saving) return;
+    if (!telegramHeaders) {
+      setSaveError('Открой игру через Telegram, чтобы сохранить прогноз.');
+      return;
+    }
     if (Date.now() >= Date.parse(deadline)) {
       setSaveError('Приём прогнозов уже завершён');
       setNow(Date.now());
@@ -138,25 +125,14 @@ export default function Predict() {
     setSaving(true);
     setSaveError('');
     try {
-      let savedAt = new Date().toISOString();
-      if (user.id !== 'guest') {
-        const response = await fetch('/api/prediction', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: user.id,
-            raceId: predictionRaceId(race, mode),
-            picks,
-          }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Не удалось сохранить прогноз');
-        savedAt = data.prediction.savedAt;
-      }
-
-      const next = { picks: [...picks], savedAt };
-      localStorage.setItem(storageKey(race, mode), JSON.stringify(next));
-      setSaved(next);
+      const response = await fetch('/api/prediction', {
+        method: 'POST',
+        headers: { ...telegramHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raceId: predictionRaceId(race, mode), picks }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить прогноз');
+      setSaved({ picks: data.prediction.picks, savedAt: data.prediction.savedAt });
       setEditing(false);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить прогноз');
