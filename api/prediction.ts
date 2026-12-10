@@ -1,6 +1,8 @@
 import { createClient } from 'redis';
 import { PREDICTION_RACES } from '../server/prediction-calendar.mjs';
 
+import { getTelegramUser } from '../server/telegram-user.mjs';
+
 const SEASON = '2026';
 type PredictionMode = 'race' | 'qualifying';
 
@@ -51,20 +53,29 @@ async function getCurrentRace(redis: ReturnType<typeof getRedis>) {
 }
 
 export default async function handler(req: any, res: any) {
+  res.setHeader('Cache-Control', 'no-store');
+  const publicStatus = req.method === 'GET' && req.query?.status === 'current';
+  if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).end();
+
+  const initData = req.headers['x-telegram-init-data'];
+  const user = !publicStatus && typeof initData === 'string' ? getTelegramUser(initData) : null;
+  if (!publicStatus && !user) {
+    return res.status(401).json({ error: 'Открой игру заново через Telegram.' });
+  }
+
   const redis = getRedis();
   try {
     await redis.connect();
 
-    res.setHeader('Cache-Control', 'no-store');
-
-    if (req.method === 'GET' && req.query?.status === 'current') {
+    if (publicStatus) {
       return res.status(200).json({ race: await getCurrentRace(redis) });
     }
 
+    const userId = user!.id;
     if (req.method === 'POST') {
-      const { userId, raceId, picks } = req.body || {};
-      if (!userId || !raceId || !Array.isArray(picks) || picks.length !== 5) {
-        return res.status(400).json({ error: 'userId, raceId and picks[5] required' });
+      const { raceId, picks } = req.body || {};
+      if (typeof raceId !== 'string' || !raceId || !Array.isArray(picks) || picks.length !== 5) {
+        return res.status(400).json({ error: 'raceId and picks[5] required' });
       }
 
       const race = await getCurrentRace(redis);
@@ -86,7 +97,7 @@ export default async function handler(req: any, res: any) {
 
       const key = `pf:${SEASON}:pred:${userId}:${raceId}`;
       const payload = {
-        userId: String(userId),
+        userId,
         raceId,
         picks,
         savedAt: new Date().toISOString(),
@@ -94,15 +105,15 @@ export default async function handler(req: any, res: any) {
 
       await redis.set(key, JSON.stringify(payload));
       // Index for leaderboard
-      await redis.sAdd(`pf:${SEASON}:users`, String(userId));
+      await redis.sAdd(`pf:${SEASON}:users`, userId);
 
       return res.status(200).json({ ok: true, prediction: payload });
     }
 
     if (req.method === 'GET') {
-      const { userId, raceId } = req.query || {};
-      if (!userId || !raceId) {
-        return res.status(400).json({ error: 'userId and raceId required' });
+      const { raceId } = req.query || {};
+      if (typeof raceId !== 'string' || !raceId) {
+        return res.status(400).json({ error: 'raceId required' });
       }
       const key = `pf:${SEASON}:pred:${userId}:${raceId}`;
       const raw = await redis.get(key);
